@@ -1,11 +1,12 @@
 ---
 title: ラボのナビゲーション
 sidebar_position: 30
-tmdTranslationSourceHash: 'e0dcb7e5a560e35ee420e9ffa404c67a'
+tmdTranslationSourceHash: '2e97b427d30d4754b7187a6bfd41d6e8'
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 
 このウェブサイトと提供されているコンテンツのナビゲーション方法を確認しましょう。
 
@@ -67,9 +68,9 @@ $ prepare-environment
 ## ヒント
 
 ### コピー＆ペーストの許可
-ブラウザによっては、VSCode Terminal にコンテンツを初めてコピー＆ペーストすると、次のようなプロンプトが表示される場合があります：
+ブラウザによっては、IDE ターミナルにコンテンツを初めてコピー＆ペーストすると、次のようなプロンプトが表示される場合があります：
 
-<img src="/docs/introduction/vscode-copy-paste.webp" alt="VSCode copy/paste" width="480" />
+<img src={useBaseUrl("/docs/introduction/vscode-copy-paste.webp")} alt="VSCode copy/paste" width="480" />
 
 ### ターミナルコマンド
 

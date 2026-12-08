@@ -3,7 +3,7 @@ title: Amazon EBS
 sidebar_position: 30
 sidebar_custom_props: { "module": true }
 description: "Amazon Elastic Block Store による Amazon Elastic Kubernetes Service 上のワークロード向けの高性能ブロックストレージ。"
-tmdTranslationSourceHash: 51097ba837433f254d6682043e2d4996
+tmdTranslationSourceHash: c6a0ede6e704645f09d85c04af5e7346
 ---
 
 ::required-time
@@ -11,7 +11,7 @@ tmdTranslationSourceHash: 51097ba837433f254d6682043e2d4996
 :::tip 始める前に
 このセクションのために環境を準備してください：
 
-```bash timeout=300 wait=30
+```bash timeout=600 wait=30
 $ prepare-environment fundamentals/storage/ebs
 ```
 
@@ -27,6 +27,7 @@ $ prepare-environment fundamentals/storage/ebs
 
 このラボでは、以下の概念について学びます：
 
-- Kubernetes StatefulSets
+- Kubernetes StatefulSet
 - EBS CSIドライバー
 - EBSボリュームを使用したStatefulSet
+

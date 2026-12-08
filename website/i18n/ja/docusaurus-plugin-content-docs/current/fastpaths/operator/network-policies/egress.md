@@ -1,12 +1,12 @@
 ---
 title: "Egressコントロールの実装"
 sidebar_position: 70
-tmdTranslationSourceHash: 'c3b515d0268ac59bde0627c5900ac0d1'
+tmdTranslationSourceHash: 'ca7617fbee73baae05258e1c01d07ef8'
 ---
 
 <img src={require('@site/static/img/sample-app-screens/architecture.webp').default}/>
 
-上記のアーキテクチャ図に示されているように、'ui'コンポーネントはフロントフェイシングアプリです。そこで、'ui'コンポーネントのネットワークコントロールの実装を開始するために、'ui'namespaceからのすべてのegressトラフィックをブロックするネットワークポリシーを定義します。
+上記のアーキテクチャ図に示されているように、'ui'コンポーネントはフロントフェイシングアプリです。そこで、'ui'コンポーネントのネットワークコントロールの実装を開始するために、'ui' namespaceからのすべてのegressトラフィックをブロックするネットワークポリシーを定義します。
 
 ::yaml{file="manifests/modules/networking/network-policies/apply-network-policies/default-deny.yaml" paths="spec.podSelector,spec.policyTypes"}
 
@@ -35,6 +35,10 @@ curlコマンドの実行時に、以下の文が表示されるはずです。�
 ```text
 curl: (28) Resolving timed out after 5000 milliseconds
 ```
+
+:::note
+代わりに `remote error: tls: internal error` でコマンドが失敗する場合は、`ui` Podが新しく起動したノードに移動されたばかりで、そのノードのkubeletのセットアップがまだ完了していません。1分ほど待ってから、もう一度コマンドを実行してください。
+:::
 
 上記のポリシーを実装すると、'ui'コンポーネントは'catalog'サービスやその他のサービスコンポーネントへのアクセスが必要であるため、サンプルアプリケーションが正しく機能しなくなります。'ui'コンポーネントに対して効果的なegressポリシーを定義するには、コンポーネントのネットワーク依存関係を理解する必要があります。
 
@@ -90,4 +94,3 @@ command terminated with exit code 28
 ```
 
 これで'ui'コンポーネントに対する効果的なegressポリシーを定義したので、catalogサービスとデータベースコンポーネントに焦点を当て、'catalog' namespaceへのトラフィックを制御するネットワークポリシーを実装しましょう。
-

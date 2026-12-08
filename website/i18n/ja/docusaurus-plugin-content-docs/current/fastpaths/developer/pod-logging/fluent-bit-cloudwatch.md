@@ -2,7 +2,7 @@
 title: "CloudWatch でのログの確認"
 sidebar_position: 40
 pagination_next: fastpaths/explore/index
-tmdTranslationSourceHash: 'c2b5eaaefe9b0315685350777360aebc'
+tmdTranslationSourceHash: '6a7175b7d32774c54697c77fd27e1c8f'
 ---
 
 このラボ演習では、各ノードにデプロイされた Fluent Bit エージェントによって Amazon CloudWatch Logs に転送された Kubernetes Pod のログを確認する方法を見ていきます。デプロイされたアプリケーションコンポーネントは `stdout` にログを書き込み、それらは各ノードの `/var/log/containers/*.log` パスに保存されます。
@@ -23,8 +23,8 @@ $ kubectl logs -n amazon-cloudwatch -l app.kubernetes.io/name=aws-for-fluent-bit
 ...
 [pod/aws-for-fluent-bit-xxxxx/aws-for-fluent-bit] [2025/04/15 12:40:10] [ info] [filter:kubernetes:kubernetes.0]  token updated
 [pod/aws-for-fluent-bit-xxxxx/aws-for-fluent-bit] [2025/04/15 12:40:10] [ info] [input:tail:tail.0] inotify_fs_add(): inode=16895961 watch_fd=12 name=/var/log/containers/ui-8564fc5cfb-qb7td_ui_ui-4ace14944409ee785708c9031b4c2243bfa065ffe0cd320e219131aa33541a1e.log
-[pod/aws-for-fluent-bit-xxxxx/aws-for-fluent-bit] [2025/04/15 12:40:11] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Creating log stream ui-8564fc5cfb-qb7td.ui in log group /aws/eks/fluentbit-cloudwatch/workload/ui
-[pod/aws-for-fluent-bit-xxxxx/aws-for-fluent-bit] [2025/04/15 12:40:11] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Created log stream ui-8564fc5cfb-qb7td.ui
+[pod/aws-for-fluent-bit-xxxxx/aws-for-fluent-bit] [2025/04/15 12:40:11] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Creating log stream fluentbit-kube.var.log.containers.ui-8564fc5cfb-qb7td_ui_ui-4ace14944409ee785708c9031b4c2243bfa065ffe0cd320e219131aa33541a1e.log in log group /eks-workshop-auto/worker-fluentbit-logs-xxxxxx
+[pod/aws-for-fluent-bit-xxxxx/aws-for-fluent-bit] [2025/04/15 12:40:11] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Created log stream fluentbit-kube.var.log.containers.ui-8564fc5cfb-qb7td_ui_ui-4ace14944409ee785708c9031b4c2243bfa065ffe0cd320e219131aa33541a1e.log
 
 ```
 
@@ -56,7 +56,7 @@ CloudWatch Logs コンソールを開いて、これらのログが表示され�
 
 <ConsoleButton url="https://console.aws.amazon.com/cloudwatch/home?#logsV2:log-groups" service="cloudwatch" label="CloudWatch コンソールを開く"/>
 
-**fluentbit-cloudwatch** でフィルタリングして、Fluent Bit によって作成されたロググループを見つけます:
+**worker-fluentbit-logs** でフィルタリングして、Fluent Bit が書き込み先としているロググループを見つけます:
 
 ![CloudWatch Log Group](/img/fastpaths/developer/pod-logging/log-group.webp)
 
