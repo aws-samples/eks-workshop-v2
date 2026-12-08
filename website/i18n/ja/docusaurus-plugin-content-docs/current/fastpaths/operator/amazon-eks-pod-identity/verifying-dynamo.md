@@ -2,7 +2,7 @@
 title: "DynamoDB アクセスの検証"
 sidebar_position: 35
 pagination_next: fastpaths/explore/index
-tmdTranslationSourceHash: '2ec54d7ced4cff12b0e882b627a5727e'
+tmdTranslationSourceHash: 'e0b2856b39466eb3e3fb6a8610d867f9'
 ---
 
 これで、`carts` Service Account が認可された IAM ロールに関連付けられたため、`carts` Pod は DynamoDB テーブルへのアクセス許可を持つようになりました。Network Load Balancer を通じて UI を公開し、ショッピングカートにアクセスして検証してみましょう。
@@ -51,11 +51,12 @@ AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE=/var/run/secrets/pods.eks.amazonaws.com/s
 - `AWS_STS_REGIONAL_ENDPOINTS` - リージョナル STS エンドポイントが設定され、`us-east-1` のグローバルエンドポイントへの負荷を避けます
 - `AWS_CONTAINER_CREDENTIALS_FULL_URI` - この変数は、[HTTP 認証情報プロバイダー](https://docs.aws.amazon.com/sdkref/latest/guide/feature-container-credentials.html)を使用して認証情報を取得する方法を AWS SDK に指示します。つまり、EKS Pod Identity は `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` ペアのような形式で認証情報を挿入する必要がなく、代わりに SDK は EKS Pod Identity メカニズムを介して一時的な認証情報を取得できます。この機能の詳細については、[AWS ドキュメント](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html)をご覧ください。
 
-それでは、ロードバランサーのプロビジョニングが完了するまで待ちましょう。
+それでは、ロードバランサーのプロビジョニングが完了するまで待ちましょう。`wait-for-lb` は、Service にホスト名が割り当てられるまで待機し、その後 NLB がアプリケーションを提供できるようになるまで待機します。
 
-```bash timeout=610 hook=wait-nlb-hostname hookTimeout=240
-$ wait-for-lb $(kubectl get service -n ui ui-nlb-auto -o jsonpath="{.status.loadBalancer.ingress[*].hostname}")
+```bash timeout=610
+$ wait-for-lb service/ui-nlb-auto -n ui
 
+Waiting for service/ui-nlb-auto to be assigned a load balancer hostname...
 Waiting for k8s-ui-uinlbaut-a9797f0f61.elb.us-west-2.amazonaws.com...
 You can now access http://k8s-ui-uinlbaut-a9797f0f61.elb.us-west-2.amazonaws.com
 ```

@@ -1,7 +1,7 @@
 ---
 title: "GitOps アップデートのトリガー"
 sidebar_position: 40
-tmdTranslationSourceHash: 7ddbac31347aac7377132fd8a4ed7e0e
+tmdTranslationSourceHash: 410a78dc1fa9ee20ae3ace57c37ecb7d
 ---
 
 自動同期が有効になっているため、Git リポジトリが `catalog` の信頼できる情報源になりました。変更をロールアウトするには、クラスターには一切触れません。CodeCommit でマニフェストを変更し、Argo CD に調整させるだけです。`catalog` Deployment のレプリカ数を 1 から 2 にスケールし、デプロイを確認しましょう。
@@ -53,7 +53,7 @@ $ kubectl annotate application catalog -n argocd \
 application.argoproj.io/catalog annotated
 ```
 
-2 つ目のレプリカでロールアウトが完了するのを待ちます。Argo CD がまだ変更を調整している可能性があり（Amazon EKS Auto Mode が追加のレプリカ用にノードをスケールアップしている可能性があり）、まず `catalog` Deployment が存在するのを待ってから、ロールアウトを待ちます：
+2 つ目のレプリカでロールアウトが完了するのを待ちます。Argo CD がまだ変更を調整している可能性があり（Amazon EKS Auto Mode が追加のレプリカ用にノードをスケールアップしている可能性もあります）、まず `catalog` Deployment が存在するのを待ってから、ロールアウトを待ちます：
 
 ```bash timeout=300
 $ kubectl wait --for=create -n catalog deployment/catalog --timeout=120s
@@ -62,9 +62,12 @@ $ kubectl rollout status -n catalog deployment/catalog --timeout=180s
 deployment "catalog" successfully rolled out
 ```
 
-実行中の Deployment が 2 つのレプリカを持っていることを確認します：
+実行中の Deployment が 2 つのレプリカを持っていることを確認します。ロールアウトは、2 つ目の Pod が ready とカウントされる少し前に完了と報告されることがあるため、先に待機します：
 
 ```bash
+$ kubectl wait --for=jsonpath='{.status.readyReplicas}'=2 \
+  deployment/catalog -n catalog --timeout=120s
+deployment.apps/catalog condition met
 $ kubectl get deployment catalog -n catalog \
   -o jsonpath='{.status.readyReplicas}{"\n"}'
 2
@@ -86,7 +89,6 @@ UI にサインインしている場合は、**catalog** タイルをクリッ�
 `selfHeal` が有効になっているため、Deployment を直接編集してみてください。例えば `kubectl scale -n catalog deployment/catalog --replicas=3` を実行します。Argo CD は Git からのドリフトを検出し、それを元に戻します。これは、クラスターではなく Git が信頼できる情報源であるためです。
 :::
 
-Argo CD ラボは以上です。完全に管理された GitOps パイプラインを通じて `catalog` サービスを配信しました：CodeCommit へのプッシュがクラスター上で調整されたロールアウトになり、`kubectl apply` も自己管理型 Argo CD の運用も必要ありませんでした。
+Argo CD ラボは以上です。完全マネージドな GitOps パイプラインを通じて `catalog` サービスを配信しました：CodeCommit へのプッシュがクラスター上で調整されたロールアウトになり、`kubectl apply` も自己管理型 Argo CD の運用も必要ありませんでした。
 
 次に、**kro capability** を使用して、完全な `carts` スタックを単一のリソースグラフとして宣言します。
-
