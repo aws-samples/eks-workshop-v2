@@ -8,7 +8,7 @@ resource "aws_s3_bucket" "mountpoint_s3" {
 # Create S3 CSI Driver IAM Role and associated policy
 module "mountpoint_s3_csi_driver_irsa" {
   source                        = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts-eks"
-  version                       = "5.60.0"
+  version                       = "6.8.2"
   role_permissions_boundary_arn = var.addon_context.irsa_iam_permissions_boundary
 
   # Create prefixes
