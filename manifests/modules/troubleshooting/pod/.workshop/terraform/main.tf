@@ -43,6 +43,13 @@ data "aws_subnets" "selected" {
   tags = {
     env = var.addon_context.eks_cluster_id
   }
+
+  # The builder reaches GitHub and ECR through the NAT gateway, so it must not
+  # land in a public subnet.
+  filter {
+    name   = "tag:Name"
+    values = ["*Private*"]
+  }
 }
 
 resource "aws_iam_role" "ecr_ec2_role" {
