@@ -58,3 +58,16 @@ if [ ${#pids[@]} -gt 0 ]; then
     wait "$pid" || exit 1
   done
 fi
+
+# Exempt the public subnets of the cluster whose internet-facing load balancers
+# the labs reach from outside from VPC Block Public Access, when it is on.
+# Only one cluster per environment, to stay within the 50 exclusions per Region:
+# the standard cluster by default, the auto mode cluster for the fast paths.
+source $SCRIPT_DIR/lib/bpa-exclusions.sh
+
+bpa_cluster=${BPA_EXCLUSION_CLUSTER:-standard}
+if [[ "$bpa_cluster" == "standard" && ( "$cluster" == "standard" || "$cluster" == "all" ) ]]; then
+  bpa_create_exclusions "${EKS_CLUSTER_NAME}"
+elif [[ "$bpa_cluster" == "auto" && ( "$cluster" == "auto" || "$cluster" == "all" ) ]]; then
+  bpa_create_exclusions "${EKS_CLUSTER_AUTO_NAME}"
+fi

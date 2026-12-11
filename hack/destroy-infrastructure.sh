@@ -170,6 +170,11 @@ delete_cluster() {
 pids=()
 names=()
 
+# Remove the VPC Block Public Access exclusions create-infrastructure added,
+# before the VPCs go. Found by tag, so a leaked environment's are removed too.
+source $SCRIPT_DIR/lib/bpa-exclusions.sh
+bpa_delete_exclusions "${EKS_CLUSTER_NAME}" "${EKS_CLUSTER_AUTO_NAME}"
+
 cluster_exists=0
 aws eks describe-cluster --name "${EKS_CLUSTER_NAME}" &> /dev/null || cluster_exists=$?
 
