@@ -42,7 +42,7 @@ locals {
 
 module "upbound_irsa_aws" {
   source                        = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts-eks"
-  version                       = "5.60.0"
+  version                       = "6.8.2"
   role_permissions_boundary_arn = var.addon_context.irsa_iam_permissions_boundary
 
   role_name_prefix           = "${var.addon_context.eks_cluster_id}-ddb-upbound-"
@@ -107,7 +107,7 @@ resource "kubectl_manifest" "upbound_aws_provider_config" {
 
 module "iam_assumable_role_carts" {
   source                        = "terraform-aws-modules/iam/aws//modules/iam-assumable-role-with-oidc"
-  version                       = "5.60.0"
+  version                       = "6.8.2"
   role_permissions_boundary_arn = var.addon_context.irsa_iam_permissions_boundary
   create_role                   = true
   role_name                     = "${var.addon_context.eks_cluster_id}-carts-crossplane"
