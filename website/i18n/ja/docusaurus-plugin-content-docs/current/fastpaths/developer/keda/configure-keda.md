@@ -1,7 +1,7 @@
 ---
 title: "KEDAの設定"
 sidebar_position: 10
-tmdTranslationSourceHash: 'c96cb78211f58bb444430338982960a3'
+tmdTranslationSourceHash: 'c9dd8d9706ffc1f9afe253c2c8917fcd'
 ---
 
 KEDAをインストールすると、いくつかのカスタムリソースが作成されます。これらのリソースの1つである`ScaledObject`を使用すると、外部イベントソースをDeploymentまたはStatefulSetにマッピングしてスケーリングすることができます。このラボでは、`ui` Deploymentをターゲットとし、CloudWatchの`RequestCountPerTarget`メトリクスに基づいてこのワークロードをスケーリングする`ScaledObject`を作成します。
@@ -15,11 +15,12 @@ KEDAをインストールすると、いくつかのカスタムリソースが�
 
 AWS CloudWatch scalerの詳細については、[こちら](https://keda.sh/docs/scalers/aws-cloudwatch/)をご覧ください。
 
-まず、ラボの前提条件の一部として作成されたApplication Load Balancer (ALB)とTarget Groupに関する情報を収集する必要があります。
+まず、ラボの前提条件の一部として作成されたApplication Load Balancer (ALB)とTarget Groupに関する情報を収集する必要があります。Ingressのステータスにあるホスト名でALBを検索することで、このIngressに属するロードバランサーを取得します。
 
 ```bash
-$ export ALB_ARN=$(aws elbv2 describe-load-balancers --query 'LoadBalancers[?contains(LoadBalancerName, `k8s-ui-uiauto-`) == `true`]' | jq -r .[0].LoadBalancerArn)
-$ export ALB_ID=$(aws elbv2 describe-load-balancers --query 'LoadBalancers[?contains(LoadBalancerName, `k8s-ui-uiauto-`) == `true`]' | jq -r .[0].LoadBalancerArn | awk -F "loadbalancer/" '{print $2}')
+$ export ALB_HOSTNAME=$(kubectl get ingress ui-auto -n ui -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+$ export ALB_ARN=$(aws elbv2 describe-load-balancers --query "LoadBalancers[?DNSName=='$ALB_HOSTNAME'].LoadBalancerArn" --output text)
+$ export ALB_ID=$(echo $ALB_ARN | awk -F "loadbalancer/" '{print $2}')
 $ export TARGETGROUP_ID=$(aws elbv2 describe-target-groups --load-balancer-arn $ALB_ARN | jq -r '.TargetGroups[0].TargetGroupArn' | awk -F ":" '{print $6}')
 ```
 
