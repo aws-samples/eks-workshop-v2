@@ -1,7 +1,7 @@
 ---
 title: "Control plane logs"
 sidebar_position: 30
-tmdTranslationSourceHash: b32f9e9eadb74145524e5e989ba79550
+tmdTranslationSourceHash: 'cdc3a34d92cb5b0b4d31d2e8682f0b62'
 ---
 
 前のセクションである[EKS でのロギング](https://www.eksworkshop.com/docs/observability/logging/cluster-logging/)で見たように、Amazon EKS control plane logging は、Amazon EKS コントロールプレーンから直接監査および診断ログをアカウントの CloudWatch Logs に提供します。このモジュールの `prepare-environment` ステップの一部として設定された Lambda 関数を使用して、これらの control plane logs を CloudWatch Logs から OpenSearch に転送することで、以前のセットアップを強化します。このセクションでは、すべての EKS control plane logging を有効にし、Lambda 関数をトリガーする CloudWatch Logs サブスクリプションフィルターを追加し、OpenSearch control plane logs dashboard を探索します。
@@ -27,11 +27,15 @@ control plane logs には 5 種類あり、それぞれを個別に有効また�
 
 EKS control plane logs は、EKS API を通じてクラスターごとに有効化されます。これは通常、Terraform や CloudFormation を使用して設定されますが、このラボでは AWS CLI を使用して機能を有効にします。見ての通り、クラスターログタイプを個別に有効化することができ、このラボではすべてを有効化しています。
 
-```bash hook=cluster-logging
-$ aws eks update-cluster-config \
+更新はバックグラウンドで実行されるため、コマンドはすぐに update ID を返します。この ID を保持し、`describe-update` で更新を確認し、ステータスが `InProgress` の間は待機し、その後クラスターからロギング設定を読み取ります：
+
+```bash hook=cluster-logging timeout=300
+$ export UPDATE_ID=$(aws eks update-cluster-config \
     --region $AWS_REGION \
     --name $EKS_CLUSTER_NAME \
-    --logging '{"clusterLogging":[{"types":["api","audit","authenticator","controllerManager","scheduler"],"enabled":true}]}'
+    --logging '{"clusterLogging":[{"types":["api","audit","authenticator","controllerManager","scheduler"],"enabled":true}]}' \
+    --query 'update.id' --output text)
+$ aws eks describe-update --name $EKS_CLUSTER_NAME --update-id $UPDATE_ID
 {
     "update": {
         "id": "6d73515c-f5e7-4288-9e55-480e9c6dd084",
@@ -47,8 +51,22 @@ $ aws eks update-cluster-config \
         "errors": []
     }
 }
-$ sleep 30
-$ aws eks wait cluster-active --name $EKS_CLUSTER_NAME
+$ while [[ "$(aws eks describe-update --name $EKS_CLUSTER_NAME --update-id $UPDATE_ID --query 'update.status' --output text)" == "InProgress" ]]; do echo "Waiting for the logging update to complete..."; sleep 10; done
+$ aws eks describe-cluster --name $EKS_CLUSTER_NAME --query 'cluster.logging'
+{
+    "clusterLogging": [
+        {
+            "types": [
+                "api",
+                "audit",
+                "authenticator",
+                "controllerManager",
+                "scheduler"
+            ],
+            "enabled": true
+        }
+    ]
+}
 ```
 
 オプションとして、AWS コンソールを使用して EKS control plane logging の設定を確認できます：
@@ -155,7 +173,7 @@ dashboard は、5 つの control plane logs types（アルファベット順）-
 
 :::tip
 
-EKS クラスターのアクティビティレベルによっては、選択した時間範囲内にそのタイプのログアクティビティがない場合、一部の control plane log panels に `No result found` と表示されることがあります。このような状況に遭遇した場合は、指示に従って進め、`OpenSearch での観測可能性` セクションを離れる前に Control Plane Logs dashboard に戻ってください。
+EKS クラスターのアクティビティレベルによっては、選択した時間範囲内にそのタイプのログアクティビティがない場合、一部の control plane log panels に `No result found` と表示されることがあります。このような状況に遭遇した場合は、指示に従って進め、`OpenSearch による可観測性` セクションを離れる前に Control Plane Logs dashboard に戻ってください。
 
 :::
 
@@ -168,3 +186,4 @@ scheduler logs はページの最後に表示されています。scheduler log 
 行を展開すると、詳細をテーブル形式または JSON 形式で表示できます。
 
 ![Control plane logs detail](/docs/observability/opensearch/eks-control-plane-logs-detail.webp)
+

@@ -1,7 +1,7 @@
 ---
 title: "コントロールプレーンログの設定"
 sidebar_position: 30
-tmdTranslationSourceHash: b73c5dc0ba0a660ac3f8806f2c72b8c9
+tmdTranslationSourceHash: 'ee398629ee236e3364b121ae4e137a14'
 ---
 
 クラスターログタイプはそれぞれ個別に有効にすることができ、このラボではすべてを有効にしています。
@@ -15,17 +15,21 @@ EKSコンソールでこの設定を確認してみましょう：
 ![EKS Console Observability Tab](/docs/observability/logging/cluster-logging/logging-cluster-observability-tab.webp)
 ![EKS Console Control Plane Tab](/docs/observability/logging/cluster-logging/logging-cluster-control-plane-logging-tab.webp)
 
-**Manage**ボタンをクリックすることで、ログ設定を変更することができます：
+**Manage**ボタンをクリックすることで、ロギング設定を変更することができます：
 
 ![Enable Logging](/docs/observability/logging/cluster-logging/logging-cluster-enable-control-plane-logging.webp)
 
-また、EKS APIを通じてクラスター単位でEKSコントロールプレーンログを有効にすることもできます。これは通常、TerraformやCloudFormationを使用して設定されますが、このラボではAWS CLIを使用して機能を有効にすることができます：
+また、EKS APIを通じてクラスター単位でEKSコントロールプレーンログを有効にすることもできます。これは通常、TerraformやCloudFormationを使用して設定されますが、このラボでは`aws` CLIを使用して機能を有効にすることができます：
 
-```bash hook=cluster-logging
-$ aws eks update-cluster-config \
+更新はバックグラウンドで実行されるため、コマンドはすぐに更新IDを返します。このIDを保持し、`describe-update`で更新を確認し、ステータスが`InProgress`の間は待機してから、クラスターからロギング設定を読み取ります：
+
+```bash hook=cluster-logging timeout=300
+$ export UPDATE_ID=$(aws eks update-cluster-config \
     --region $AWS_REGION \
     --name $EKS_CLUSTER_NAME \
-    --logging '{"clusterLogging":[{"types":["api","audit","authenticator","controllerManager","scheduler"],"enabled":true}]}'
+    --logging '{"clusterLogging":[{"types":["api","audit","authenticator","controllerManager","scheduler"],"enabled":true}]}' \
+    --query 'update.id' --output text)
+$ aws eks describe-update --name $EKS_CLUSTER_NAME --update-id $UPDATE_ID
 {
     "update": {
         "id": "6d73515c-f5e7-4288-9e55-480e9c6dd084",
@@ -41,8 +45,22 @@ $ aws eks update-cluster-config \
         "errors": []
     }
 }
-$ sleep 30
-$ aws eks wait cluster-active --name $EKS_CLUSTER_NAME
+$ while [[ "$(aws eks describe-update --name $EKS_CLUSTER_NAME --update-id $UPDATE_ID --query 'update.status' --output text)" == "InProgress" ]]; do echo "Waiting for the logging update to complete..."; sleep 10; done
+$ aws eks describe-cluster --name $EKS_CLUSTER_NAME --query 'cluster.logging'
+{
+    "clusterLogging": [
+        {
+            "types": [
+                "api",
+                "audit",
+                "authenticator",
+                "controllerManager",
+                "scheduler"
+            ],
+            "enabled": true
+        }
+    ]
+}
 ```
 
 ご覧のとおり、クラスターログタイプはそれぞれ個別に有効にすることができ、このラボではすべてを有効にしています。
@@ -55,7 +73,7 @@ EKSコンソールでこの設定を確認してみましょう：
 
 ![EKS Console Logging Tab](/docs/observability/logging/cluster-logging/logging-cluster-logging-tab.webp)
 
-**Manage**ボタンをクリックすることで、ログ設定を変更することができます：
+**Manage**ボタンをクリックすることで、ロギング設定を変更することができます：
 
 ![Enable Logging](/docs/observability/logging/cluster-logging/logging-cluster-enable-logging.webp)
 

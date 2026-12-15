@@ -1,20 +1,20 @@
 ---
 title: "Fluent Bitの使用"
 sidebar_position: 30
-tmdTranslationSourceHash: 'f1d3dad7e3c2272f554942e08a61fed7'
+tmdTranslationSourceHash: 'c87a866caaaf86633ccf57ed1af9af7e'
 ---
 
-Kubernetesクラスターコンポーネントのうち、Podで実行されるものは、デフォルトのロギングメカニズムをバイパスして `/var/log` ディレクトリ内のファイルに書き込みます。Fluent BitなどのノードレベルのロギングエージェントをDaemonSetとして各ノードにデプロイすることで、Podレベルのロギングを実装できます。
+Podで実行されるKubernetesクラスターコンポーネントは、デフォルトのロギングメカニズムをバイパスして `/var/log` ディレクトリ内のファイルに書き込みます。Fluent BitなどのノードレベルのロギングエージェントをDaemonSetとして各ノードにデプロイすることで、Podレベルのロギングを実装できます。
 
 [Fluent Bit](https://fluentbit.io/)は、軽量なログプロセッサおよびフォワーダーであり、さまざまなソースからデータとログを収集し、フィルターで強化してCloudWatch、Kinesis Data Firehose、Kinesis Data Streams、Amazon OpenSearch Serviceなど複数の宛先に送信することができます。
 
-AWSはCloudWatch LogsとKinesis Data Firehose用のプラグインを備えたFluent Bitイメージを提供しています。[AWS for Fluent Bit](https://github.com/aws/aws-for-fluent-bit)イメージは[Amazon ECR Public Gallery](https://gallery.ecr.aws/aws-observability/aws-for-fluent-bit)で入手できます。
+AWSはCloudWatch LogsとKinesis Data Firehose用のプラグインを備えたFluent Bitのコンテナイメージを提供しています。[AWS for Fluent Bit](https://github.com/aws/aws-for-fluent-bit)コンテナイメージは[Amazon ECR Public Gallery](https://gallery.ecr.aws/aws-observability/aws-for-fluent-bit)で入手できます。
 
 Fluent Bitは様々な宛先にログを送信するために使用できます。ただし、このラボでは、コンテナログをCloudWatchに送信するためにどのように活用されているかを見ていきます。
 
 ![Fluent-bitアーキテクチャ](/docs/observability/logging/pod-logging/fluentbit-architecture.webp)
 
-以下のセクションでは、Fluent BitエージェントがすでにDaemonSetとして実行され、コンテナ/PodログをCloudWatch Logsに送信していることを検証する方法を説明します。[コンテナからCloudWatch Logsにログを送信するためにFluent Bitをデプロイする方法](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Container-Insights-setup-logs-FluentBit.html#Container-Insights-FluentBit-troubleshoot)についての詳細をご覧ください。
+以下のセクションでは、Fluent BitエージェントがすでにDaemonSetとして実行され、コンテナ/PodのログをCloudWatch Logsに送信していることを検証する方法を説明します。[コンテナからCloudWatch Logsにログを送信するためにFluent Bitをデプロイする方法](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Container-Insights-setup-logs-FluentBit.html#Container-Insights-FluentBit-troubleshoot)についての詳細をご覧ください。
 
 まず、次のコマンドを入力して、Fluent Bit用に作成されたリソースを検証できます。各ノードには1つのPodが必要です：
 
@@ -32,7 +32,7 @@ NAME                                DESIRED   CURRENT   READY   UP-TO-DATE   AVA
 daemonset.apps/aws-for-fluent-bit   3         3         3       3            3           <none>          96s
 ```
 
-aws-for-fluent-bitのConfigMapは、各ノードから `/var/log/containers/*.log` ディレクトリ内のファイルの内容を、`/eks-workshop/worker-fluentbit-logs-<random-suffix>` というパターンに従った名前のCloudWatchロググループにストリーミングするように設定されています。正確な名前はインストール時に生成されるため、固定値を想定するのではなく、ConfigMapの `[OUTPUT]` セクションから読み取ってください：
+aws-for-fluent-bitのConfigMapは、各ノードの `/var/log/containers/*.log` ディレクトリ内のファイルの内容を、`/eks-workshop/worker-fluentbit-logs-<random-suffix>` というパターンに従った名前のCloudWatchロググループにストリーミングするように設定されています。正確な名前はインストール時に生成されるため、固定値を想定するのではなく、ConfigMapの `[OUTPUT]` セクションから読み取ってください：
 
 ```bash hook=desc-cm
 $ kubectl describe configmap -n kube-system -l app.kubernetes.io/name=aws-for-fluent-bit
@@ -83,16 +83,16 @@ fluent-bit.conf:
     Name                  cloudwatch_logs
     Match                 *
     region                us-west-2
-    log_group_name        /aws/eks/eks-workshop/aws-fluentbit-logs-20250415195811907400000002
+    log_group_name        /eks-workshop/worker-fluentbit-logs-a1b2c3
     log_stream_prefix     fluentbit-
 ...
 ```
 
 :::tip
-上記の `log_group_name` の値（`/eks-workshop/worker-fluentbit-logs-a1b2c3`）は例であり、あなたの環境のランダムサフィックスは異なります。この値をメモしてください。後でCloudWatchコンソールでログを見つけるために使用します。この値は、環境変数 `CLOUDWATCH_LOG_GROUP_NAME` としてシェルでも利用できます：
+上記の `log_group_name` の値（`/eks-workshop/worker-fluentbit-logs-a1b2c3`）は例であり、お使いの環境のランダムサフィックスは異なります。この値をメモしてください。後でCloudWatchコンソールでログを見つけるために使用します。この値は、環境変数 `CLOUDWATCH_LOG_GROUP_NAME` としてシェルでも利用できます：
 :::
 
-`kubectl logs` コマンドを使用してFluent BitのPodログをチェックしてみましょう。サービスの新しいCloudWatchロググループとストリームが作成されるのが確認できます。
+`kubectl logs` コマンドを使用してFluent BitのPodログを確認すると、サービス用に新しいCloudWatchログストリームが作成されていることが確認できます。
 
 ```bash hook=pods-log
 $ kubectl logs daemonset.apps/aws-for-fluent-bit -n kube-system
@@ -112,10 +112,7 @@ Fluent Bit v1.9.9
 [2025/04/14 16:15:40] [ info] [sp] stream processor started
 [2025/04/14 16:15:40] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] worker #0 started
 ...
-[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Creating log stream ui-8564fc5cfb-54llk.ui in log group /aws/eks/fluentbit-cloudwatch/workload/ui
-[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Log Group /aws/eks/fluentbit-cloudwatch/workload/ui not found. Will attempt to create it.
-[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Creating log group /aws/eks/fluentbit-cloudwatch/workload/ui
-[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Created log group /aws/eks/fluentbit-cloudwatch/workload/ui
-[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Creating log stream ui-8564fc5cfb-54llk.ui in log group /aws/eks/fluentbit-cloudwatch/workload/ui
-[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Created log stream ui-8564fc5cfb-54llk.ui
+[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Creating log stream fluentbit-kube.var.log.containers.ui-8564fc5cfb-54llk_ui_ui-4ace14944409ee785708c9031b4c2243bfa065ffe0cd320e219131aa33541a1e.log in log group /eks-workshop/worker-fluentbit-logs-a1b2c3
+[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Created log stream fluentbit-kube.var.log.containers.ui-8564fc5cfb-54llk_ui_ui-4ace14944409ee785708c9031b4c2243bfa065ffe0cd320e219131aa33541a1e.log
 ```
+

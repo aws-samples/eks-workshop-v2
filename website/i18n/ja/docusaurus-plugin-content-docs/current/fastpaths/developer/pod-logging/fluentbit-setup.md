@@ -1,14 +1,14 @@
 ---
 title: "Fluent Bit の使用"
 sidebar_position: 30
-tmdTranslationSourceHash: 'cf5dd128b67e44605330033bcd0b49b9'
+tmdTranslationSourceHash: '97deadcb1d31031d6ebf37e2c658453f'
 ---
 
 このラボでは、EKS Auto Mode クラスターで [Fluent Bit](https://fluentbit.io/) ロギングエージェントを DaemonSet として設定します。
 
 Fluent Bit は、さまざまなソースからデータとログを収集し、フィルターで強化して、CloudWatch、Kinesis Data Firehose、Kinesis Data Streams、Amazon OpenSearch Service などの複数の宛先に送信できる軽量なログプロセッサーおよびフォワーダーです。
 
-AWS は、CloudWatch Logs と Kinesis Data Firehose の両方のプラグインを備えた Fluent Bit イメージを提供しています。[AWS for Fluent Bit](https://github.com/aws/aws-for-fluent-bit) イメージは [Amazon ECR Public Gallery](https://gallery.ecr.aws/aws-observability/aws-for-fluent-bit) で利用できます。
+AWS は、CloudWatch Logs と Kinesis Data Firehose の両方のプラグインを備えた Fluent Bit コンテナイメージを提供しています。[AWS for Fluent Bit](https://github.com/aws/aws-for-fluent-bit) コンテナイメージは [Amazon ECR Public Gallery](https://gallery.ecr.aws/aws-observability/aws-for-fluent-bit) で利用できます。
 
 Fluent Bit は、さまざまな宛先にログを送信するために使用できます。ただし、このラボでは、コンテナログを CloudWatch に送信するためにどのように活用されるかを見ていきます。
 
@@ -32,19 +32,19 @@ NAME                                DESIRED   CURRENT   READY   UP-TO-DATE   AVA
 daemonset.apps/aws-for-fluent-bit   3         3         3       3            3           <none>          96s
 ```
 
-`aws-for-fluent-bit` の ConfigMap は、各ノードからディレクトリ `/var/log/containers/*.log` 内のファイルの内容を CloudWatch ロググループ `/eks-workshop/worker-fluentbit-logs` にストリーミングするように設定されています。
+`aws-for-fluent-bit` の ConfigMap は、各ノードからディレクトリ `/var/log/containers/*.log` 内のファイルの内容を、`/eks-workshop-auto/worker-fluentbit-logs-<random-suffix>` というパターンの名前を持つ CloudWatch ロググループにストリーミングするように設定されています。
 
 ```bash hook=desc-cm
 $ kubectl describe configmap -n amazon-cloudwatch -l app.kubernetes.io/name=aws-for-fluent-bit
 Name:         aws-for-fluent-bit
-Namespace:    kube-system
+Namespace:    amazon-cloudwatch
 Labels:       app.kubernetes.io/instance=aws-for-fluent-bit
               app.kubernetes.io/managed-by=Helm
               app.kubernetes.io/name=aws-for-fluent-bit
               app.kubernetes.io/version=2.31.12.20231011
               helm.sh/chart=aws-for-fluent-bit-0.1.32
 Annotations:  meta.helm.sh/release-name: aws-for-fluent-bit
-              meta.helm.sh/release-namespace: kube-system
+              meta.helm.sh/release-namespace: amazon-cloudwatch
 
 Data
 ====
@@ -83,12 +83,12 @@ fluent-bit.conf:
     Name                  cloudwatch_logs
     Match                 *
     region                us-west-2
-    log_group_name        /aws/eks/eks-workshop/aws-fluentbit-logs-20250415195811907400000002
+    log_group_name        /eks-workshop-auto/worker-fluentbit-logs-xxxxxx
     log_stream_prefix     fluentbit-
 ...
 ```
 
-`kubectl logs` コマンドを使用して Fluent Bit Pod のログを確認します。ここで、サービス用に新しい CloudWatch Log グループとストリームが作成されていることが確認できます。
+`kubectl logs` コマンドを使用して Fluent Bit Pod のログを確認します。ここで、サービス用に新しい CloudWatch ログストリームが作成されていることが確認できます。
 
 ```bash hook=pods-log
 $ kubectl logs daemonset.apps/aws-for-fluent-bit -n amazon-cloudwatch
@@ -108,13 +108,8 @@ Fluent Bit v1.9.9
 [2025/04/14 16:15:40] [ info] [sp] stream processor started
 [2025/04/14 16:15:40] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] worker #0 started
 ...
-[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Creating log stream ui-8564fc5cfb-54llk.ui in log group /aws/eks/fluentbit-cloudwatch/workload/ui
-[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Log Group /aws/eks/fluentbit-cloudwatch/workload/ui not found. Will attempt to create it.
-[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Creating log group /aws/eks/fluentbit-cloudwatch/workload/ui
-[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Created log group /aws/eks/fluentbit-cloudwatch/workload/ui
-[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Creating log stream ui-8564fc5cfb-54llk.ui in log group /aws/eks/fluentbit-cloudwatch/workload/ui
-[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Created log stream ui-8564fc5cfb-54llk.ui
+[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Creating log stream fluentbit-kube.var.log.containers.ui-8564fc5cfb-54llk_ui_ui-4ace14944409ee785708c9031b4c2243bfa065ffe0cd320e219131aa33541a1e.log in log group /eks-workshop-auto/worker-fluentbit-logs-xxxxxx
+[2025/04/14 16:16:01] [ info] [output:cloudwatch_logs:cloudwatch_logs.0] Created log stream fluentbit-kube.var.log.containers.ui-8564fc5cfb-54llk_ui_ui-4ace14944409ee785708c9031b4c2243bfa065ffe0cd320e219131aa33541a1e.log
 ```
 
 次のラボでは、これらのログを CloudWatch で検証します。
-

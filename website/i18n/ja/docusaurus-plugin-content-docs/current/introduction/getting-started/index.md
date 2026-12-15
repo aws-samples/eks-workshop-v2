@@ -3,7 +3,7 @@ title: はじめに
 sidebar_position: 50
 sidebar_custom_props: { "module": true }
 description: "Amazon Elastic Kubernetes Serviceでワークロードを実行する基本を学びましょう。"
-tmdTranslationSourceHash: b1aa6cc2b0129e0dbca8a43899c93dd0
+tmdTranslationSourceHash: 2489f2344b042b986790e3a98dda04ce
 ---
 
 ::required-time
@@ -17,6 +17,7 @@ EKSワークショップの最初のハンズオンラボへようこそ。こ�
 ```bash
 $ prepare-environment introduction/getting-started
 ```
+
 このコマンドは、EKS WorkshopのGitリポジトリをIDE環境にクローンします。
 :::
 
@@ -52,6 +53,7 @@ To further debug and diagnose cluster problems, use 'kubectl cluster-info dump'.
 ```
 
 クラスターバージョンを確認します
+
 ```bash
 $ kubectl version
 Client Version: v1.33.5
@@ -91,59 +93,15 @@ metrics-server-7fb96f5556-mpj78   1/1     Running   0          26h
 ```
 
 次のような重要なコンポーネントが表示されます：
+
 - **CoreDNS** - クラスターにDNSサービスを提供します
 - **AWS Load Balancer Controller** - サービス用のAWSロードバランサーを管理します
 - **VPC CNI** - VPC内のPodネットワーキングを処理します
 - **kube-proxy** - 各ノード上のネットワークルールを管理します
 
-## サンプルアプリケーションのデプロイ
-
-小売店アプリケーションをデプロイして、Kubernetesの動作を見てみましょう。`kubectl`に組み込まれているKustomizeを使用します：
-
-```bash wait=10
-$ kubectl apply -k ~/environment/eks-workshop/base-application
-```
-
-これが完了したら、`kubectl wait`を使用して、続行する前にすべてのコンポーネントが起動していることを確認できます：
-
-```bash timeout=200
-$ kubectl wait --for=condition=Ready --timeout=180s pods \
-  -l app.kubernetes.io/created-by=eks-workshop -A
-```
-
-各アプリケーションコンポーネント用のNamespaceが作成されます：
-
-```bash
-$ kubectl get namespaces -l app.kubernetes.io/created-by=eks-workshop
-NAME       STATUS   AGE
-carts      Active   62s
-catalog    Active   7m17s
-checkout   Active   62s
-orders     Active   62s
-other      Active   62s
-ui         Active   62s
-```
-
-コンポーネント用に作成されたすべてのDeploymentも確認できます：
-
-```bash
-$ kubectl get deployment -l app.kubernetes.io/created-by=eks-workshop -A
-NAMESPACE   NAME                READY   UP-TO-DATE   AVAILABLE   AGE
-carts       carts               1/1     1            1           90s
-carts       carts-dynamodb      1/1     1            1           90s
-catalog     catalog             1/1     1            1           7m46s
-checkout    checkout            1/1     1            1           90s
-checkout    checkout-redis      1/1     1            1           90s
-orders      orders              1/1     1            1           90s
-orders      orders-postgresql   1/1     1            1           90s
-ui          ui                  1/1     1            1           90s
-```
-
-サンプルアプリケーションがデプロイされ、このワークショップの残りのラボで使用する基盤を提供する準備ができました！
-
 ## 次は何をしますか？
 
-EKSクラスターの準備ができ、サンプルアプリケーションがデプロイされました！学習目標に基づいて、任意のワークショップモジュールに進むことができます。
+EKSクラスターの準備ができました。このラボの次のページでは、サンプルアプリケーションについて理解を深めた後、単一のコンポーネントから始めて、クラスターへ段階的にデプロイしていきます。
 
 :::tip
 各モジュールは独立しており、必要なリソースをセットアップするための独自の`prepare-environment`コマンドが含まれています。任意の順序で完了できます！
